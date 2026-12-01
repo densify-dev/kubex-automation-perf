@@ -127,6 +127,12 @@ jobs:
           command: kwokctl
           kwok-version: ${{ env.KWOK_VERSION }}
 
+      # Keep the image store compatible with KWOK's kind load docker-image.
+      - name: Set up Docker with the classic image store
+        uses: docker/setup-docker-action@v4
+        with:
+          daemon-config: '{"features":{"containerd-snapshotter":false}}'
+
       - name: Create cluster
         env:
           KWOK_KUBE_VERSION: v1.30.0

@@ -101,6 +101,13 @@ jobs:
           curl -fsSL -o metrics-usage.yaml \
             https://github.com/kubernetes-sigs/kwok/releases/download/${KWOK_VERSION}/metrics-usage.yaml
 
+      # KWOK v0.5.1 uses kind load docker-image, which needs a complete
+      # Docker archive rather than an image index with missing platforms.
+      - name: Set up Docker with the classic image store
+        uses: docker/setup-docker-action@v4
+        with:
+          daemon-config: '{"features":{"containerd-snapshotter":false}}'
+
       - name: Create kind KWOK cluster
         env:
           KWOK_KUBE_VERSION: v1.30.0
