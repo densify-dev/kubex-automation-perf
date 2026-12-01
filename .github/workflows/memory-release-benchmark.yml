@@ -3,6 +3,11 @@ name: memory-release-benchmark
 on:
   workflow_dispatch:
     inputs:
+      pod_padding_bytes:
+        description: Synthetic Pod annotation payload bytes
+        type: choice
+        options: ["0", "8192", "32768"]
+        default: "0"
       workloads:
         description: "Number of workloads"
         required: true
@@ -90,6 +95,7 @@ jobs:
       CRD_VERSION: ${{ matrix.crd_version }}
       MODE: ${{ matrix.mode }}
       WORKLOADS: ${{ inputs.workloads || '25010' }}
+      POD_PADDING_BYTES: ${{ inputs.pod_padding_bytes || '0' }}
       NODES: ${{ inputs.nodes || '1000' }}
       SOAK_MINUTES: ${{ matrix.mode == 'active' && (inputs.active_soak_minutes || '15') || (inputs.soak_minutes || '15') }}
       CONFIGMAPS: ${{ inputs.configmaps || '10000' }}
@@ -226,14 +232,23 @@ jobs:
             kubectl wait --for=jsonpath='{.status.conditions[0].status}'=True clustercompactionpolicy/perf-compaction --timeout=5m || true
           fi
           date -u +%Y-%m-%dT%H:%M:%SZ > artifacts/metrics/phases/policy-applied.timestamp
+
+      - name: Measure and optionally pad Pod objects
+        run: |
+          python3 scripts/pod_sizes.py --padding-bytes "${POD_PADDING_BYTES}" --output artifacts/report/pod-sizes.json
           date -u +%Y-%m-%dT%H:%M:%SZ > artifacts/metrics/phases/soak-start.timestamp
 
       - name: Soak
         run: sleep "$((SOAK_MINUTES * 60))"
 
+      - name: Verify Pod size profile after soak
+        run: |
+          date -u +%Y-%m-%dT%H:%M:%SZ > artifacts/metrics/phases/soak-end.timestamp
+          python3 scripts/pod_sizes.py --verify-only --padding-bytes "${POD_PADDING_BYTES}" --output artifacts/report/pod-sizes-end.json
+
       - name: Mark soak complete
         if: always()
-        run: date -u +%Y-%m-%dT%H:%M:%SZ > artifacts/metrics/phases/soak-end.timestamp
+        run: test -f artifacts/metrics/phases/soak-end.timestamp || date -u +%Y-%m-%dT%H:%M:%SZ > artifacts/metrics/phases/soak-end.timestamp
 
       - name: Stop collection and collect final state
         if: always()

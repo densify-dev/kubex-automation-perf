@@ -120,6 +120,10 @@ def main() -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     summary, rows = summarize(Path(args.metrics_dir), metadata)
+    for name in ("pod-sizes", "pod-sizes-end"):
+        snapshot = output_dir / f"{name}.json"
+        if snapshot.is_file():
+            summary[name.replace("-", "_")] = json.loads(snapshot.read_text(encoding="utf-8"))
     (output_dir / "memory-summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     with (output_dir / "memory-series.csv").open("w", newline="", encoding="utf-8") as handle:
         fields = ["timestamp", "phase", *METRICS.keys()]

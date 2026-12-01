@@ -60,6 +60,17 @@ The workflow is manually runnable too, with inputs for:
 
 ## Stable release memory benchmark
 
+Nightly reports include compact JSON Pod object sizes for all Pods and for the
+synthetic workload Pods, with and without `managedFields`. These are serialized
+sizes, not runtime memory or etcd storage sizes.
+
+For a Pod size experiment, dispatch the memory benchmark with identical inputs
+and `pod_padding_bytes` set to `0`, `8192`, and `32768` in separate runs. Compare
+the same release and mode across runs. Check the observed synthetic Pod counts
+before comparing controller RSS and heap: workload count is not Pod count.
+The benchmark measures sizes before and after the soak and checks that the
+synthetic Pods have the requested annotation payload.
+
 Workflow: `.github/workflows/memory-release-benchmark.yml`
 
 The manual release sweep compares `1.8.0`, `1.9.0`, `1.9.1`, `1.10.0`,

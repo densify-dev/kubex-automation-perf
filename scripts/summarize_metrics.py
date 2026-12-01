@@ -260,6 +260,9 @@ def main() -> int:
         key_metrics[key] = gauge_candidates[key]
     summary["key_metrics"] = key_metrics
 
+    pod_sizes = output_dir / "pod-sizes.json"
+    if pod_sizes.is_file():
+        summary["pod_sizes"] = json.loads(pod_sizes.read_text(encoding="utf-8"))
     (output_dir / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     md_lines = [

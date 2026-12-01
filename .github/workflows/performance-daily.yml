@@ -365,6 +365,9 @@ jobs:
             --release "${RELEASE_NAME}" \
             --output-dir "${FINAL_DIR}"
 
+      - name: Measure Pod object sizes
+        run: python3 scripts/pod_sizes.py --output artifacts/report/pod-sizes.json
+
       - name: Summarize results
         if: always()
         run: |
@@ -376,7 +379,7 @@ jobs:
           cat "${REPORT_DIR}/summary.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish gh-pages history
-        if: always()
+        if: always() && github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
